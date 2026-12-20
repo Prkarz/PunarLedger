@@ -27,7 +27,7 @@ export default function Layout() {
           padding: '8px 0',
           position: 'sticky',
           bottom: 0,
-          background: 'white',
+          background: 'Canvas',
         }}
       >
         {links.map((l) => (
