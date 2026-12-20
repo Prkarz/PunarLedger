@@ -1,20 +1,17 @@
 import { db } from './schema';
-import { newId } from './ids';
 
-// Dev-only: gives screens something to show before sync exists.
-// Remove this once /sync/pull loads real master data, or you'll get duplicates.
+// Dev-only sample data with fixed IDs, so running twice never duplicates.
+// Remove once /sync/pull loads real master data.
 export async function seedIfEmpty() {
-  if ((await db.materials.count()) > 0) return;
-
-  await db.materials.bulkAdd([
-    { id: newId(), name: 'PET bottles', unit_default: 'kg', default_rate_paise: 1500 },
-    { id: newId(), name: 'Cardboard', unit_default: 'kg', default_rate_paise: 800 },
-    { id: newId(), name: 'Newspaper', unit_default: 'kg', default_rate_paise: 1100 },
-    { id: newId(), name: 'Iron', unit_default: 'kg', default_rate_paise: 3000 },
-    { id: newId(), name: 'Glass', unit_default: 'kg', default_rate_paise: 200 },
+  await db.materials.bulkPut([
+    { id: 'seed-mat-pet', name: 'PET bottles', unit_default: 'kg', default_rate_paise: 1500 },
+    { id: 'seed-mat-cardboard', name: 'Cardboard', unit_default: 'kg', default_rate_paise: 800 },
+    { id: 'seed-mat-newspaper', name: 'Newspaper', unit_default: 'kg', default_rate_paise: 1100 },
+    { id: 'seed-mat-iron', name: 'Iron', unit_default: 'kg', default_rate_paise: 3000 },
+    { id: 'seed-mat-glass', name: 'Glass', unit_default: 'kg', default_rate_paise: 200 },
   ]);
-  await db.recyclers.bulkAdd([
-    { id: newId(), name: 'Sharma Recyclers', phone: '9000000001' },
-    { id: newId(), name: 'Green Loop Traders', phone: '9000000002' },
+  await db.recyclers.bulkPut([
+    { id: 'seed-rec-sharma', name: 'Sharma Recyclers', phone: '9000000001' },
+    { id: 'seed-rec-greenloop', name: 'Green Loop Traders', phone: '9000000002' },
   ]);
 }
