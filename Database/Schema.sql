@@ -476,14 +476,3 @@ CREATE INDEX IF NOT EXISTS idx_payments_recycler_id  ON payments(recycler_id);
 CREATE INDEX IF NOT EXISTS idx_allocations_payment_id ON payment_allocations(payment_id);
 CREATE INDEX IF NOT EXISTS idx_allocations_sale_id   ON payment_allocations(sale_id);
 CREATE INDEX IF NOT EXISTS idx_corrections_target    ON corrections(target_table, target_id);
-
-DROP VIEW IF EXISTS v_unallocated_payments, v_sale_outstanding, v_recycler_balance,
-    v_sale_totals, v_stock, v_active_allocations, v_active_payments, v_active_sales,
-    v_active_collections;
-DROP TABLE IF EXISTS corrections, payment_allocations, payments, sale_items, sales,
-    collection_items, collections, sources, recyclers, materials, devices, users,
-    enterprises, wards CASCADE;
-DROP FUNCTION IF EXISTS validate_payment_allocation(), require_parent_same_tx(),
-    reject_ledger_mutation(), update_master_sync_metadata();
-DROP SEQUENCE IF EXISTS corrections_sequence_number_seq, payments_sequence_number_seq,
-    sales_sequence_number_seq, sync_seq;
