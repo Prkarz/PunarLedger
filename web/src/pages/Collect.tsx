@@ -20,7 +20,7 @@ export default function Collect() {
     return Promise.all(
       cols.map(async (c) => {
         const items = await db.collection_items.where('collection_id').equals(c.id).toArray();
-        return { ...c, totalGrams: items.reduce((s, i) => s + i.weight_grams, 0) };
+        return { ...c, items, totalGrams: items.reduce((s, i) => s + i.weight_grams, 0) };
       })
     );
   }, []);
@@ -114,7 +114,14 @@ export default function Collect() {
       <ul>
         {recent?.map((c) => (
           <li key={c.id}>
-            {new Date(c.collected_at).toLocaleTimeString()}: {formatKg(c.totalGrams)}
+            <strong>{new Date(c.collected_at).toLocaleTimeString()}</strong>
+            <ul>
+              {c.items.map((i) => (
+                <li key={i.id}>
+                  {nameOf(i.material_id)}: {formatKg(i.weight_grams)}
+                </li>
+              ))}
+            </ul>
           </li>
         ))}
       </ul>
