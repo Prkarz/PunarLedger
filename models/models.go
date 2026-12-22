@@ -1,6 +1,7 @@
 package models
 
 import (
+	"database/sql"
 	"encoding/json"
 	"time"
 
@@ -428,4 +429,9 @@ type SyncPullResponse struct {
 	Changes []SyncChange `json:"changes"`
 	NextSeq int64        `json:"next_seq"`
 	HasMore bool         `json:"has_more"`
+}
+
+type App struct {
+	DB        *sql.DB
+	JWTSecret []byte
 }
