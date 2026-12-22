@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout';
+import RequireRole from './auth/RequireRole';
+import Login from './pages/Login';
 import Collect from './pages/Collect';
 import Stock from './pages/Stock';
 import Sales from './pages/Sales';
@@ -15,12 +17,17 @@ export default function App() {
 
   return (
     <Routes>
-      <Route element={<Layout />}>
-        <Route index element={<Collect />} />
-        <Route path="stock" element={<Stock />} />
-        <Route path="sales" element={<Sales />} />
-        <Route path="payments" element={<Payments />} />
-        <Route path="recyclers" element={<Recyclers />} />
+      <Route path="login" element={<Login />} />
+      <Route element={<RequireRole />}>
+        <Route element={<Layout />}>
+          <Route index element={<Collect />} />
+          <Route element={<RequireRole roles={['admin', 'supervisor']} />}>
+            <Route path="stock" element={<Stock />} />
+            <Route path="sales" element={<Sales />} />
+            <Route path="payments" element={<Payments />} />
+            <Route path="recyclers" element={<Recyclers />} />
+          </Route>
+        </Route>
       </Route>
     </Routes>
   );

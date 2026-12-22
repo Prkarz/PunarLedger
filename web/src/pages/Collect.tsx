@@ -1,12 +1,9 @@
+import { useAuth } from '../auth/AuthContext';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { createCollection } from '../db/repo';
 import { kgToGrams, formatKg, isValidWeight } from '../domain/weight';
-
-// TODO: replace with real values from the logged-in session
-const DEV_ENTERPRISE_ID = 'dev-enterprise';
-const DEV_COLLECTOR_ID = 'dev-collector';
 
 interface Row {
   material_id: string;
@@ -14,6 +11,7 @@ interface Row {
 }
 
 export default function Collect() {
+  const { session } = useAuth();
   const materials = useLiveQuery(() => db.materials.toArray(), []);
   const recent = useLiveQuery(async () => {
     const cols = await db.collections.orderBy('collected_at').reverse().limit(10).toArray();
@@ -42,12 +40,13 @@ export default function Collect() {
   }
 
   async function save() {
+    if (!session) return;
     try {
       await createCollection({
-        enterprise_id: DEV_ENTERPRISE_ID,
-        collector_id: DEV_COLLECTOR_ID,
-        source_id: null,
-        items: rows,
+          enterprise_id: session.user.enterprise_id,
+          collector_id: session.user.id,
+          source_id: null,
+          items: rows,
       });
       setRows([]);
       setMaterialId('');

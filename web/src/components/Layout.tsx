@@ -1,18 +1,27 @@
+import { useAuth } from '../auth/AuthContext';
+import type { Role } from '../api/auth';
 import { NavLink, Outlet } from 'react-router-dom';
 
-const links = [
-  { to: '/', label: 'Collect' },
-  { to: '/stock', label: 'Stock' },
-  { to: '/sales', label: 'Sales' },
-  { to: '/payments', label: 'Payments' },
-  { to: '/recyclers', label: 'Recyclers' },
+const links: { to: string; label: string; roles: Role[] }[] = [
+  { to: '/', label: 'Collect', roles: ['admin', 'supervisor', 'collector'] },
+  { to: '/stock', label: 'Stock', roles: ['admin', 'supervisor'] },
+  { to: '/sales', label: 'Sales', roles: ['admin', 'supervisor'] },
+  { to: '/payments', label: 'Payments', roles: ['admin', 'supervisor'] },
+  { to: '/recyclers', label: 'Recyclers', roles: ['admin', 'supervisor'] },
 ];
 
 export default function Layout() {
+  const { session, logout } = useAuth();
+  const visible = links.filter((l) => session && l.roles.includes(session.user.role));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-      <header style={{ padding: '12px 16px', borderBottom: '1px solid #ddd' }}>
+      <header style={{ padding: '12px 16px', borderBottom: '1px solid #ddd',
+                 display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <strong>PunarLedger</strong>
+        <span>
+          {session?.user.name} ({session?.user.role}){' '}
+          <button onClick={logout}>Log out</button>
+        </span>
       </header>
 
       <main style={{ flex: 1, padding: 16 }}>
@@ -30,7 +39,7 @@ export default function Layout() {
           background: 'Canvas',
         }}
       >
-        {links.map((l) => (
+        {visible.map((l) => (
           <NavLink
             key={l.to}
             to={l.to}
