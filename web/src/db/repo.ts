@@ -1,4 +1,4 @@
-import { db, type Collection, type CollectionItem, type Sale, type SaleItem } from './schema';
+import { db, type Collection, type CollectionItem, type Sale, type SaleItem, type Payment } from './schema';
 import { newId } from './ids';
 import { isValidWeight } from '../domain/weight';
 
@@ -108,4 +108,42 @@ export async function createSale(input: NewSaleInput) {
     });
   });
   return sale.id;
+}
+
+export interface NewPaymentInput {
+  enterprise_id: string;
+  recycler_id: string;
+  sale_id: string | null;
+  amount_paise: number;
+  mode: string;
+  reference: string;
+}
+
+export async function createPayment(input: NewPaymentInput) {
+  if (!input.recycler_id) throw new Error('Pick a recycler');
+  if (!Number.isInteger(input.amount_paise) || input.amount_paise <= 0)
+    throw new Error('Enter a valid amount');
+
+  const now = new Date().toISOString();
+  const payment: Payment = {
+    id: newId(),
+    enterprise_id: input.enterprise_id,
+    recycler_id: input.recycler_id,
+    sale_id: input.sale_id,
+    amount_paise: input.amount_paise,
+    paid_at: now,
+    mode: input.mode,
+    reference: input.reference,
+  };
+
+  await db.transaction('rw', db.payments, db.outbox, async () => {
+    await db.payments.add(payment);
+    await db.outbox.add({
+      op_id: newId(),
+      type: 'payment.create',
+      payload: payment,
+      created_at: now,
+    });
+  });
+  return payment.id;
 }
