@@ -1,4 +1,4 @@
-import { db, type Collection, type CollectionItem } from './schema';
+import { db, type Collection, type CollectionItem, type Sale, type SaleItem } from './schema';
 import { newId } from './ids';
 import { isValidWeight } from '../domain/weight';
 
@@ -57,4 +57,55 @@ export async function createCollection(input: NewCollectionInput) {
     }
   );
   return collection.id;
+}
+
+export interface NewSaleInput {
+  enterprise_id: string;
+  recycler_id: string;
+  vehicle_no: string | null;
+  note: string;
+  items: { material_id: string; weight_grams: number; rate_paise_per_kg: number }[];
+}
+
+export async function createSale(input: NewSaleInput) {
+  if (!input.recycler_id) throw new Error('Pick a recycler');
+  if (input.items.length === 0) throw new Error('Add at least one item');
+  if (
+    !input.items.every(
+      (i) =>
+        isValidWeight(i.weight_grams) &&
+        Number.isInteger(i.rate_paise_per_kg) &&
+        i.rate_paise_per_kg > 0
+    )
+  )
+    throw new Error('Invalid weight or rate');
+
+  const now = new Date().toISOString();
+  const sale: Sale = {
+    id: newId(),
+    enterprise_id: input.enterprise_id,
+    recycler_id: input.recycler_id,
+    sold_at: now,
+    vehicle_no: input.vehicle_no,
+    note: input.note,
+  };
+  const items: SaleItem[] = input.items.map((i) => ({
+    id: newId(),
+    sale_id: sale.id,
+    material_id: i.material_id,
+    weight_grams: i.weight_grams,
+    rate_paise_per_kg: i.rate_paise_per_kg,
+  }));
+
+  await db.transaction('rw', db.sales, db.sale_items, db.outbox, async () => {
+    await db.sales.add(sale);
+    await db.sale_items.bulkAdd(items);
+    await db.outbox.add({
+      op_id: newId(),
+      type: 'sale.create',
+      payload: { ...sale, items },
+      created_at: now,
+    });
+  });
+  return sale.id;
 }
