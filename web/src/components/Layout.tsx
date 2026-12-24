@@ -8,6 +8,7 @@ const links: { to: string; label: string; roles: Role[] }[] = [
   { to: '/sales', label: 'Sales', roles: ['admin', 'supervisor'] },
   { to: '/payments', label: 'Payments', roles: ['admin', 'supervisor'] },
   { to: '/recyclers', label: 'Recyclers', roles: ['admin', 'supervisor'] },
+  { to: '/dashboard', label: 'Dashboard', roles: ['admin', 'supervisor'] },
 ];
 
 export default function Layout() {

@@ -1,4 +1,4 @@
-import { db, type Collection, type CollectionItem, type Sale, type SaleItem, type Payment } from './schema';
+import { db, type Collection, type CollectionItem, type Sale, type SaleItem, type Payment, type Correction } from './schema';
 import { newId } from './ids';
 import { isValidWeight } from '../domain/weight';
 
@@ -146,4 +146,42 @@ export async function createPayment(input: NewPaymentInput) {
     });
   });
   return payment.id;
+}
+
+export type VoidTarget = 'collections' | 'sales' | 'payments';
+
+export interface VoidInput {
+  enterprise_id: string;
+  created_by: string;
+  target_table: VoidTarget;
+  target_id: string;
+  reason: string;
+}
+
+export async function voidEntry(input: VoidInput) {
+  const reason = input.reason.trim();
+  if (!reason) throw new Error('Give a reason');
+
+  const now = new Date().toISOString();
+  const correction: Correction = {
+    id: newId(),
+    enterprise_id: input.enterprise_id,
+    target_table: input.target_table,
+    target_id: input.target_id,
+    reason,
+    created_by: input.created_by,
+    created_at: now,
+  };
+
+  await db.transaction('rw', db.corrections, db.outbox, async () => {
+    const existing = await db.corrections.where('target_id').equals(input.target_id).first();
+    if (existing) throw new Error('Already voided');
+    await db.corrections.add(correction);
+    await db.outbox.add({
+      op_id: newId(),
+      type: 'correction.create',
+      payload: correction,
+      created_at: now,
+    });
+  });
 }

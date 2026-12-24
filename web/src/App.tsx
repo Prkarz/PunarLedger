@@ -9,6 +9,7 @@ import Sales from './pages/Sales';
 import Payments from './pages/Payments';
 import Recyclers from './pages/Recyclers';
 import { seedIfEmpty } from './db/seed';
+import Dashboard from './pages/Dashboard';
 
 export default function App() {
   useEffect(() => {
@@ -22,6 +23,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<Collect />} />
           <Route element={<RequireRole roles={['admin', 'supervisor']} />}>
+            <Route path="dashboard" element={<Dashboard />} />
             <Route path="stock" element={<Stock />} />
             <Route path="sales" element={<Sales />} />
             <Route path="payments" element={<Payments />} />

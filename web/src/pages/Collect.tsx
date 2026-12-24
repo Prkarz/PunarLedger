@@ -1,8 +1,9 @@
-import { useAuth } from '../auth/AuthContext';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useAuth } from '../auth/AuthContext';
 import { db } from '../db/schema';
-import { createCollection } from '../db/repo';
+import { createCollection, voidEntry } from '../db/repo';
+import { useVoidedIds } from '../db/voided';
 import { kgToGrams, formatKg, isValidWeight } from '../domain/weight';
 
 interface Row {
@@ -12,6 +13,8 @@ interface Row {
 
 export default function Collect() {
   const { session } = useAuth();
+  const voided = useVoidedIds();
+  const canVoid = session?.user.role !== 'collector';
   const materials = useLiveQuery(() => db.materials.toArray(), []);
   const recent = useLiveQuery(async () => {
     const cols = await db.collections.orderBy('collected_at').reverse().limit(10).toArray();
@@ -43,13 +46,31 @@ export default function Collect() {
     if (!session) return;
     try {
       await createCollection({
-          enterprise_id: session.user.enterprise_id,
-          collector_id: session.user.id,
-          source_id: null,
-          items: rows,
+        enterprise_id: session.user.enterprise_id,
+        collector_id: session.user.id,
+        source_id: null,
+        items: rows,
       });
       setRows([]);
       setMaterialId('');
+      setError('');
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function voidIt(id: string) {
+    if (!session) return;
+    const reason = window.prompt('Reason for voiding this collection?');
+    if (!reason) return;
+    try {
+      await voidEntry({
+        enterprise_id: session.user.enterprise_id,
+        created_by: session.user.id,
+        target_table: 'collections',
+        target_id: id,
+        reason,
+      });
       setError('');
     } catch (e) {
       setError((e as Error).message);
@@ -111,18 +132,27 @@ export default function Collect() {
 
       <h3 style={{ marginTop: 24 }}>Recent</h3>
       <ul>
-        {recent?.map((c) => (
-          <li key={c.id}>
-            <strong>{new Date(c.collected_at).toLocaleTimeString()}</strong>
-            <ul>
-              {c.items.map((i) => (
-                <li key={i.id}>
-                  {nameOf(i.material_id)}: {formatKg(i.weight_grams)}
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
+        {recent?.map((c) => {
+          const isVoided = voided?.has(c.id);
+          return (
+            <li key={c.id} style={{ opacity: isVoided ? 0.5 : 1 }}>
+              <strong style={{ textDecoration: isVoided ? 'line-through' : 'none' }}>
+                {new Date(c.collected_at).toLocaleTimeString()}
+              </strong>
+              {isVoided && ' (voided)'}
+              {canVoid && !isVoided && (
+                <>{' '}<button onClick={() => voidIt(c.id)}>Void</button></>
+              )}
+              <ul>
+                {c.items.map((i) => (
+                  <li key={i.id}>
+                    {nameOf(i.material_id)}: {formatKg(i.weight_grams)}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

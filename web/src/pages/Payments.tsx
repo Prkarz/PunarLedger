@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useAuth } from '../auth/AuthContext';
 import { db } from '../db/schema';
-import { createPayment } from '../db/repo';
+import { createPayment, voidEntry } from '../db/repo';
+import { useVoidedIds } from '../db/voided';
 import { loadBalances } from '../db/balances';
 import { rupeesToPaise, formatRupees } from '../domain/money';
 
 export default function Payments() {
   const { session } = useAuth();
+  const voided = useVoidedIds();
   const recyclers = useLiveQuery(() => db.recyclers.toArray(), []);
   const balances = useLiveQuery(() => loadBalances(), []);
   const recent = useLiveQuery(
@@ -38,6 +40,24 @@ export default function Payments() {
       });
       setAmount('');
       setReference('');
+      setError('');
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function voidIt(id: string) {
+    if (!session) return;
+    const reason = window.prompt('Reason for voiding this payment?');
+    if (!reason) return;
+    try {
+      await voidEntry({
+        enterprise_id: session.user.enterprise_id,
+        created_by: session.user.id,
+        target_table: 'payments',
+        target_id: id,
+        reason,
+      });
       setError('');
     } catch (e) {
       setError((e as Error).message);
@@ -99,13 +119,22 @@ export default function Payments() {
 
       <h3 style={{ marginTop: 24 }}>Recent payments</h3>
       <ul>
-        {recent?.map((p) => (
-          <li key={p.id}>
-            <strong>{new Date(p.paid_at).toLocaleString()}</strong>: {recyclerName(p.recycler_id)},{' '}
-            {formatRupees(p.amount_paise)} ({p.mode}
-            {p.reference ? `, ${p.reference}` : ''})
-          </li>
-        ))}
+        {recent?.map((p) => {
+          const isVoided = voided?.has(p.id);
+          return (
+            <li key={p.id} style={{ opacity: isVoided ? 0.5 : 1 }}>
+              <span style={{ textDecoration: isVoided ? 'line-through' : 'none' }}>
+                <strong>{new Date(p.paid_at).toLocaleString()}</strong>: {recyclerName(p.recycler_id)},{' '}
+                {formatRupees(p.amount_paise)} ({p.mode}
+                {p.reference ? `, ${p.reference}` : ''})
+              </span>
+              {isVoided && ' (voided)'}
+              {!isVoided && (
+                <>{' '}<button onClick={() => voidIt(p.id)}>Void</button></>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

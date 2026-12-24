@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useAuth } from '../auth/AuthContext';
 import { db } from '../db/schema';
-import { createSale } from '../db/repo';
+import { createSale, voidEntry } from '../db/repo';
+import { useVoidedIds } from '../db/voided';
 import { computeStock } from '../domain/stock';
 import { kgToGrams, formatKg, isValidWeight } from '../domain/weight';
 import { rupeesToPaise, formatRupees, lineAmountPaise } from '../domain/money';
@@ -15,6 +16,7 @@ interface Row {
 
 export default function Sales() {
   const { session } = useAuth();
+  const voided = useVoidedIds();
   const materials = useLiveQuery(() => db.materials.toArray(), []);
   const recyclers = useLiveQuery(() => db.recyclers.toArray(), []);
 
@@ -24,13 +26,13 @@ export default function Sales() {
       db.sale_items.toArray(),
       db.corrections.toArray(),
     ]);
-    const voided = (table: string) =>
+    const voidedIds = (table: string) =>
       new Set(corrections.filter((c) => c.target_table === table).map((c) => c.target_id));
     return computeStock({
       collectionItems,
       saleItems,
-      voidedCollectionIds: voided('collections'),
-      voidedSaleIds: voided('sales'),
+      voidedCollectionIds: voidedIds('collections'),
+      voidedSaleIds: voidedIds('sales'),
     });
   }, []);
 
@@ -96,6 +98,24 @@ export default function Sales() {
       setRows([]);
       setMaterialId('');
       setRateRupees('');
+      setError('');
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function voidIt(id: string) {
+    if (!session) return;
+    const reason = window.prompt('Reason for voiding this sale?');
+    if (!reason) return;
+    try {
+      await voidEntry({
+        enterprise_id: session.user.enterprise_id,
+        created_by: session.user.id,
+        target_table: 'sales',
+        target_id: id,
+        reason,
+      });
       setError('');
     } catch (e) {
       setError((e as Error).message);
@@ -182,20 +202,27 @@ export default function Sales() {
 
       <h3 style={{ marginTop: 24 }}>Recent sales</h3>
       <ul>
-        {recent?.map((s) => (
-          <li key={s.id}>
-            <strong>
-              {new Date(s.sold_at).toLocaleString()}: {recyclerName(s.recycler_id)} ({formatRupees(s.total)})
-            </strong>
-            <ul>
-              {s.items.map((i) => (
-                <li key={i.id}>
-                  {materialName(i.material_id)}: {formatKg(i.weight_grams)} @ {formatRupees(i.rate_paise_per_kg)}/kg
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
+        {recent?.map((s) => {
+          const isVoided = voided?.has(s.id);
+          return (
+            <li key={s.id} style={{ opacity: isVoided ? 0.5 : 1 }}>
+              <strong style={{ textDecoration: isVoided ? 'line-through' : 'none' }}>
+                {new Date(s.sold_at).toLocaleString()}: {recyclerName(s.recycler_id)} ({formatRupees(s.total)})
+              </strong>
+              {isVoided && ' (voided)'}
+              {!isVoided && (
+                <>{' '}<button onClick={() => voidIt(s.id)}>Void</button></>
+              )}
+              <ul>
+                {s.items.map((i) => (
+                  <li key={i.id}>
+                    {materialName(i.material_id)}: {formatKg(i.weight_grams)} @ {formatRupees(i.rate_paise_per_kg)}/kg
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
