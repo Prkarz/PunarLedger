@@ -2,7 +2,7 @@ import { db, type Collection, type CollectionItem, type Sale, type SaleItem, typ
 import { newId } from './ids';
 import { isValidWeight } from '../domain/weight';
 
-async function getDeviceId(): Promise<string> {
+export async function getDeviceId(): Promise<string> {
   const row = await db.meta.get('device_id');
   if (row) return row.value as string;
   const id = newId();
