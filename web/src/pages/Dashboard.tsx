@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { loadSummary } from '../db/summary';
 import { formatKg } from '../domain/weight';
@@ -19,7 +20,7 @@ export default function Dashboard() {
   return (
     <div>
       <h2>Dashboard</h2>
-
+      <p><Link to="/export">Export data (CSV)</Link></p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
         <Card label="Collected today" value={formatKg(s.todayTotalGrams)} />
         <Card label="Total in stock" value={formatKg(s.stockTotalGrams)} />

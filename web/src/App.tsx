@@ -1,3 +1,4 @@
+import Export from './pages/Export';
 import { useEffect } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout';
@@ -25,6 +26,7 @@ export default function App() {
           <Route index element={<Collect />} />
           <Route path="sync" element={<SyncIssues />} />
           <Route element={<RequireRole roles={['admin', 'supervisor']} />}>
+            <Route path="export" element={<Export />} />
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="stock" element={<Stock />} />
             <Route path="sales" element={<Sales />} />
