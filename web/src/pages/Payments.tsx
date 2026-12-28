@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useAuth } from '../auth/AuthContext';
+import VoidDialog from '../components/VoidDialog';
 import { db } from '../db/schema';
 import { createPayment, voidEntry } from '../db/repo';
 import { useVoidedIds } from '../db/voided';
@@ -12,16 +13,20 @@ export default function Payments() {
   const voided = useVoidedIds();
   const recyclers = useLiveQuery(() => db.recyclers.toArray(), []);
   const balances = useLiveQuery(() => loadBalances(), []);
-  const recent = useLiveQuery(
-    () => db.payments.orderBy('paid_at').reverse().limit(10).toArray(),
-    []
-  );
+
+  const [limit, setLimit] = useState(10);
+  const recentData = useLiveQuery(async () => {
+    const found = await db.payments.orderBy('paid_at').reverse().limit(limit + 1).toArray();
+    return { rows: found.slice(0, limit), hasMore: found.length > limit };
+  }, [limit]);
+  const recent = recentData?.rows;
 
   const [recyclerId, setRecyclerId] = useState('');
   const [amount, setAmount] = useState('');
   const [mode, setMode] = useState('cash');
   const [reference, setReference] = useState('');
   const [error, setError] = useState('');
+  const [voidId, setVoidId] = useState<string | null>(null);
 
   const recyclerName = (id: string) => recyclers?.find((r) => r.id === id)?.name ?? '?';
   const outstanding = balances?.get(recyclerId)?.outstanding ?? 0;
@@ -46,22 +51,16 @@ export default function Payments() {
     }
   }
 
-  async function voidIt(id: string) {
-    if (!session) return;
-    const reason = window.prompt('Reason for voiding this payment?');
-    if (!reason) return;
-    try {
-      await voidEntry({
-        enterprise_id: session.user.enterprise_id,
-        created_by: session.user.id,
-        target_table: 'payments',
-        target_id: id,
-        reason,
-      });
-      setError('');
-    } catch (e) {
-      setError((e as Error).message);
-    }
+  async function confirmVoid(reason: string) {
+    if (!session || !voidId) return;
+    await voidEntry({
+      enterprise_id: session.user.enterprise_id,
+      created_by: session.user.id,
+      target_table: 'payments',
+      target_id: voidId,
+      reason,
+    });
+    setVoidId(null);
   }
 
   return (
@@ -130,12 +129,25 @@ export default function Payments() {
               </span>
               {isVoided && ' (voided)'}
               {!isVoided && (
-                <>{' '}<button onClick={() => voidIt(p.id)}>Void</button></>
+                <>{' '}<button onClick={() => setVoidId(p.id)}>Void</button></>
               )}
             </li>
           );
         })}
       </ul>
+      {recentData?.hasMore && (
+        <button onClick={() => setLimit(limit + 10)} style={{ padding: '10px 16px' }}>
+          Show more
+        </button>
+      )}
+
+      {voidId && (
+        <VoidDialog
+          title="Void this payment?"
+          onConfirm={confirmVoid}
+          onCancel={() => setVoidId(null)}
+        />
+      )}
     </div>
   );
 }
