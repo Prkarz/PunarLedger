@@ -117,6 +117,7 @@ export default function Payments() {
       </button>
 
       <h3 style={{ marginTop: 24 }}>Recent payments</h3>
+      {recent?.length === 0 && <p style={{ opacity: 0.7 }}>No payments yet.</p>}
       <ul>
         {recent?.map((p) => {
           const isVoided = voided?.has(p.id);

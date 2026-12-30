@@ -21,39 +21,48 @@ export default function Layout() {
   useEffect(() => startAutoSync(), []);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
       <header
         style={{
-          padding: '12px 16px',
-          borderBottom: '1px solid #ddd',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 8,
-          flexWrap: 'wrap',
+          position: 'sticky',
+          top: 0,
+          zIndex: 10,
+          background: 'Canvas',
+          borderBottom: '1px solid var(--line)',
+          padding: 'calc(8px + env(safe-area-inset-top)) 12px 8px',
         }}
       >
-        <strong>PunarLedger</strong>
-        <SyncBadge />
-        <span>
-          {session?.user.name} ({session?.user.role}){' '}
-          <button onClick={logout}>Log out</button>
-        </span>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <strong>PunarLedger</strong>
+          <span style={{ fontSize: 14 }}>
+            {session?.user.name} · {session?.user.role}{' '}
+            <button onClick={logout}>Log out</button>
+          </span>
+        </div>
+        <div style={{ marginTop: 4 }}>
+          <SyncBadge />
+        </div>
       </header>
 
-      <main style={{ flex: 1, padding: 16 }}>
+      <main style={{ flex: 1, width: '100%', maxWidth: 720, margin: '0 auto', padding: 16 }}>
         <Outlet />
       </main>
 
       <nav
         style={{
-          display: 'flex',
-          justifyContent: 'space-around',
-          borderTop: '1px solid #ddd',
-          padding: '8px 0',
           position: 'sticky',
           bottom: 0,
+          display: 'flex',
           background: 'Canvas',
+          borderTop: '1px solid var(--line)',
+          paddingBottom: 'env(safe-area-inset-bottom)',
         }}
       >
         {visible.map((l) => (
@@ -62,9 +71,14 @@ export default function Layout() {
             to={l.to}
             end={l.to === '/'}
             style={({ isActive }) => ({
-              padding: '8px 10px',
-              fontWeight: isActive ? 700 : 400,
+              flex: 1,
+              minWidth: 0,
+              textAlign: 'center',
+              padding: '12px 2px',
+              fontSize: 12.5,
               textDecoration: 'none',
+              fontWeight: isActive ? 700 : 400,
+              borderTop: isActive ? '3px solid currentColor' : '3px solid transparent',
             })}
           >
             {l.label}

@@ -200,6 +200,7 @@ export default function Sales() {
       )}
 
       <h3 style={{ marginTop: 24 }}>Recent sales</h3>
+      {recent?.length === 0 && <p style={{ opacity: 0.7 }}>No sales yet.</p>}
       <ul>
         {recent?.map((s) => {
           const isVoided = voided?.has(s.id);

@@ -36,6 +36,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={{ session, login, logout }}>{children}</Ctx.Provider>;
 }
 
+// A hook next to its provider is a common pattern. Dev-only effect: this file reloads instead of hot-updating.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth(): AuthValue {
   const v = useContext(Ctx);
   if (!v) throw new Error('useAuth must be used inside AuthProvider');

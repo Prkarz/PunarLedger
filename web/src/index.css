@@ -1,3 +1,27 @@
-:root { color-scheme: light dark; }
-body { margin: 0; font-family: system-ui, sans-serif; }
-button, input, select { font-size: 1rem; }
+:root {
+  color-scheme: light dark;
+  --line: rgba(128, 128, 128, 0.4);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.4;
+  touch-action: manipulation;
+}
+
+h2 { margin: 8px 0 12px; font-size: 1.4rem; }
+h3 { margin: 20px 0 8px; font-size: 1.1rem; }
+ul { padding-left: 20px; }
+li { margin-bottom: 6px; }
+table { width: 100%; border-collapse: collapse; }
+
+/* 16px text stops iOS from zooming into inputs; 44px is a comfortable tap target */
+button, input, select, textarea { font: inherit; font-size: 1rem; }
+button { min-width: 44px; min-height: 44px; padding: 8px 14px; cursor: pointer; }
+input, select, textarea { min-width: 0; min-height: 44px; }
+header button { min-height: 36px; }

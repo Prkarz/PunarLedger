@@ -146,6 +146,7 @@ export default function Collect() {
       )}
 
       <h3 style={{ marginTop: 24 }}>Recent</h3>
+      {recent?.length === 0 && <p style={{ opacity: 0.7 }}>No collections yet.</p>}
       <ul>
         {recent?.map((c) => {
           const isVoided = voided?.has(c.id);
