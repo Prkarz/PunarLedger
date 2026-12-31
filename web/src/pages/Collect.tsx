@@ -1,16 +1,21 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useAuth } from '../auth/AuthContext';
+import Icon from '../components/Icon';
 import VoidDialog from '../components/VoidDialog';
 import { db } from '../db/schema';
 import { createCollection, voidEntry } from '../db/repo';
 import { useVoidedIds } from '../db/voided';
+import { formatWhen } from '../domain/format';
+import { materialColor } from '../domain/materialColor';
 import { kgToGrams, formatKg, isValidWeight } from '../domain/weight';
 
 interface Row {
   material_id: string;
   weight_grams: number;
 }
+
+const mat = (name: string) => ({ '--mat': materialColor(name) }) as CSSProperties;
 
 export default function Collect() {
   const { session } = useAuth();
@@ -39,13 +44,14 @@ export default function Collect() {
   const [error, setError] = useState('');
   const [voidId, setVoidId] = useState<string | null>(null);
 
+  const selected = materials?.find((m) => m.id === materialId);
   const nameOf = (id: string) => materials?.find((m) => m.id === id)?.name ?? '?';
   const sourceName = (id: string) => sources?.find((s) => s.id === id)?.name ?? '?';
 
   function addRow() {
     const grams = kgToGrams(Number(kg));
-    if (!materialId) return setError('Pick a material');
-    if (!isValidWeight(grams)) return setError('Enter a valid weight (up to 5000 kg)');
+    if (!materialId) return setError('Pick a material first');
+    if (!isValidWeight(grams)) return setError('Enter a weight above 0 and up to 5000 kg');
     setError('');
     setRows([...rows, { material_id: materialId, weight_grams: grams }]);
     setKg('');
@@ -85,94 +91,127 @@ export default function Collect() {
 
   return (
     <div>
-      <h2>New collection</h2>
+      <div className="page-head">
+        <h2>New collection</h2>
+      </div>
 
-      <select
-        value={sourceId}
-        onChange={(e) => setSourceId(e.target.value)}
-        style={{ width: '100%', padding: 12, marginBottom: 12 }}
-      >
-        <option value="">Source (optional)</option>
-        {sources?.map((s) => (
-          <option key={s.id} value={s.id}>{s.name}</option>
-        ))}
-      </select>
+      <label className="field">
+        <span>Source (optional)</span>
+        <select value={sourceId} onChange={(e) => setSourceId(e.target.value)}>
+          <option value="">No source</option>
+          {sources?.map((s) => (
+            <option key={s.id} value={s.id}>{s.name}</option>
+          ))}
+        </select>
+      </label>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+      <div className="tile-grid">
         {materials?.map((m) => (
           <button
             key={m.id}
+            className="tile"
+            style={mat(m.name)}
+            aria-pressed={materialId === m.id}
             onClick={() => setMaterialId(m.id)}
-            style={{
-              padding: '14px 16px',
-              fontWeight: materialId === m.id ? 700 : 400,
-              outline: materialId === m.id ? '3px solid #646cff' : 'none',
-            }}
           >
             {m.name}
           </button>
         ))}
       </div>
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-        <input
-          type="number"
-          inputMode="decimal"
-          placeholder="Weight (kg)"
-          value={kg}
-          onChange={(e) => setKg(e.target.value)}
-          style={{ flex: 1, padding: 12 }}
-        />
-        <button onClick={addRow} style={{ padding: '12px 20px' }}>Add</button>
+      <div className="stage" style={selected ? mat(selected.name) : undefined}>
+        <div className="stage-title">
+          {selected ? (
+            <>
+              <i />
+              {selected.name}
+            </>
+          ) : (
+            'Pick a material above'
+          )}
+        </div>
+        <div className="stage-input">
+          <input
+            aria-label="Weight in kilograms"
+            type="number"
+            inputMode="decimal"
+            placeholder="0"
+            value={kg}
+            onChange={(e) => setKg(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') addRow();
+            }}
+          />
+          <span>kg</span>
+        </div>
+        <button className="btn-primary btn-block" onClick={addRow}>
+          Add to list
+        </button>
       </div>
 
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      {error && <p className="notice bad" role="alert">{error}</p>}
 
       {rows.length > 0 && (
         <>
-          <ul>
+          <ul className="rows">
             {rows.map((r, i) => (
-              <li key={i}>
-                {nameOf(r.material_id)}: {formatKg(r.weight_grams)}{' '}
-                <button onClick={() => setRows(rows.filter((_, j) => j !== i))}>remove</button>
+              <li key={i} style={mat(nameOf(r.material_id))}>
+                <span className="swatch" />
+                <span className="grow">{nameOf(r.material_id)}</span>
+                <span className="num">{formatKg(r.weight_grams)}</span>
+                <button
+                  className="icon-btn"
+                  aria-label={`Remove ${nameOf(r.material_id)}`}
+                  onClick={() => setRows(rows.filter((_, j) => j !== i))}
+                >
+                  <Icon name="x" />
+                </button>
               </li>
             ))}
           </ul>
-          <p><strong>Total: {formatKg(total)}</strong></p>
-          <button onClick={save} style={{ padding: '14px 24px', width: '100%' }}>
+          <div className="total">
+            <span>Total</span>
+            <strong>{formatKg(total)}</strong>
+          </div>
+          <button className="btn-primary btn-block" onClick={save}>
             Save collection
           </button>
         </>
       )}
 
-      <h3 style={{ marginTop: 24 }}>Recent</h3>
-      {recent?.length === 0 && <p style={{ opacity: 0.7 }}>No collections yet.</p>}
-      <ul>
+      <h3>Recent collections</h3>
+      {recent?.length === 0 && (
+        <p className="empty">No collections yet. Pick a material above to record the first one.</p>
+      )}
+      <ul className="history">
         {recent?.map((c) => {
           const isVoided = voided?.has(c.id);
           return (
-            <li key={c.id} style={{ opacity: isVoided ? 0.5 : 1 }}>
-              <strong style={{ textDecoration: isVoided ? 'line-through' : 'none' }}>
-                {new Date(c.collected_at).toLocaleString()}
-              </strong>
-              {c.source_id && ` · ${sourceName(c.source_id)}`}
-              {isVoided && ' (voided)'}
-              {canVoid && !isVoided && (
-                <>{' '}<button onClick={() => setVoidId(c.id)}>Void</button></>
-              )}
-              <ul>
+            <li key={c.id} className={isVoided ? 'voided' : undefined}>
+              <div className="history-head">
+                <span className="when">{formatWhen(c.collected_at)}</span>
+                {c.source_id && <span className="src">{sourceName(c.source_id)}</span>}
+                {isVoided && <span className="badge">Voided</span>}
+                {canVoid && !isVoided && (
+                  <button className="btn-small spacer" onClick={() => setVoidId(c.id)}>
+                    Void
+                  </button>
+                )}
+              </div>
+              <div className="chips">
                 {c.items.map((i) => (
-                  <li key={i.id}>
-                    {nameOf(i.material_id)}: {formatKg(i.weight_grams)}
-                  </li>
+                  <span key={i.id} className="chip" style={mat(nameOf(i.material_id))}>
+                    <i />
+                    {nameOf(i.material_id)} {formatKg(i.weight_grams)}
+                  </span>
                 ))}
-              </ul>
+              </div>
             </li>
           );
         })}
       </ul>
       {recentData?.hasMore && (
-        <button onClick={() => setLimit(limit + 10)} style={{ padding: '10px 16px' }}>
+        <button onClick={() => setLimit(limit + 10)} style={{ marginTop: 12 }}>
           Show more
         </button>
       )}

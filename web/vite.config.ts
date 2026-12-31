@@ -6,14 +6,15 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'] },
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'PunarLedger',
         short_name: 'PunarLedger',
         description: 'Offline-first ledger for dry-waste collection',
-        theme_color: '#242424',
-        background_color: '#121212',
+        theme_color: '#2347D9',
+        background_color: '#F1F4FA',
         display: 'standalone',
         start_url: '/',
         icons: [

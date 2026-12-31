@@ -1,86 +1,68 @@
 import { useEffect } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useAuth } from '../auth/AuthContext';
 import type { Role } from '../api/auth';
-import SyncBadge from './SyncBadge';
+import { db } from '../db/schema';
 import { startAutoSync } from '../sync/engine';
+import { useSyncStatus } from '../sync/status';
+import BrandMark from './BrandMark';
+import Icon, { type IconName } from './Icon';
+import SyncBadge from './SyncBadge';
+import ThemeToggle from './ThemeToggle';
 
-const links: { to: string; label: string; roles: Role[] }[] = [
-  { to: '/', label: 'Collect', roles: ['admin', 'supervisor', 'collector'] },
-  { to: '/dashboard', label: 'Dashboard', roles: ['admin', 'supervisor'] },
-  { to: '/stock', label: 'Stock', roles: ['admin', 'supervisor'] },
-  { to: '/sales', label: 'Sales', roles: ['admin', 'supervisor'] },
-  { to: '/payments', label: 'Payments', roles: ['admin', 'supervisor'] },
-  { to: '/recyclers', label: 'Recyclers', roles: ['admin', 'supervisor'] },
+const links: { to: string; label: string; icon: IconName; roles: Role[] }[] = [
+  { to: '/', label: 'Collect', icon: 'collect', roles: ['admin', 'supervisor', 'collector'] },
+  { to: '/dashboard', label: 'Dashboard', icon: 'dashboard', roles: ['admin', 'supervisor'] },
+  { to: '/stock', label: 'Stock', icon: 'stock', roles: ['admin', 'supervisor'] },
+  { to: '/sales', label: 'Sales', icon: 'sales', roles: ['admin', 'supervisor'] },
+  { to: '/payments', label: 'Payments', icon: 'payments', roles: ['admin', 'supervisor'] },
+  { to: '/recyclers', label: 'Recyclers', icon: 'recyclers', roles: ['admin', 'supervisor'] },
 ];
 
 export default function Layout() {
   const { session, logout } = useAuth();
+  const status = useSyncStatus();
+  const rejected = useLiveQuery(() => db.rejected_ops.count(), [], 0);
   const visible = links.filter((l) => session && l.roles.includes(session.user.role));
 
   useEffect(() => startAutoSync(), []);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
-      <header
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 10,
-          background: 'Canvas',
-          borderBottom: '1px solid var(--line)',
-          padding: 'calc(8px + env(safe-area-inset-top)) 12px 8px',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 8,
-          }}
-        >
-          <strong>PunarLedger</strong>
-          <span style={{ fontSize: 14 }}>
-            {session?.user.name} · {session?.user.role}{' '}
-            <button onClick={logout}>Log out</button>
-          </span>
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <BrandMark />
+          <div className="brand-text">
+            <span>PunarLedger</span>
+            <small>{session?.user.name}</small>
+          </div>
         </div>
-        <div style={{ marginTop: 4 }}>
-          <SyncBadge />
-        </div>
+        <SyncBadge />
+        <ThemeToggle />
+        <button className="icon-btn" onClick={logout} aria-label="Log out" title="Log out">
+          <Icon name="logout" />
+        </button>
       </header>
 
-      <main style={{ flex: 1, width: '100%', maxWidth: 720, margin: '0 auto', padding: 16 }}>
+      <main className="main">
+        {status.state === 'auth' && (
+          <p className="notice bad">Your session has expired. Log out and log in again to keep syncing.</p>
+        )}
+        {status.state === 'error' && <p className="notice bad">Sync problem: {status.message}</p>}
+        {rejected > 0 && (
+          <p className="notice warn">
+            {rejected} {rejected === 1 ? 'entry was' : 'entries were'} rejected by the server.{' '}
+            <Link to="/sync">Review</Link>
+          </p>
+        )}
         <Outlet />
       </main>
 
-      <nav
-        style={{
-          position: 'sticky',
-          bottom: 0,
-          display: 'flex',
-          background: 'Canvas',
-          borderTop: '1px solid var(--line)',
-          paddingBottom: 'env(safe-area-inset-bottom)',
-        }}
-      >
+      <nav className="tabbar">
         {visible.map((l) => (
-          <NavLink
-            key={l.to}
-            to={l.to}
-            end={l.to === '/'}
-            style={({ isActive }) => ({
-              flex: 1,
-              minWidth: 0,
-              textAlign: 'center',
-              padding: '12px 2px',
-              fontSize: 12.5,
-              textDecoration: 'none',
-              fontWeight: isActive ? 700 : 400,
-              borderTop: isActive ? '3px solid currentColor' : '3px solid transparent',
-            })}
-          >
+          <NavLink key={l.to} to={l.to} end={l.to === '/'} className="tab">
+            <Icon name={l.icon} />
             {l.label}
           </NavLink>
         ))}

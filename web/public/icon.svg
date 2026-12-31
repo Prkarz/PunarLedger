@@ -1,5 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#2e7d32"/>
-  <text x="256" y="340" font-size="280" font-family="sans-serif"
-        font-weight="700" text-anchor="middle" fill="#ffffff">P</text>
+  <rect width="512" height="512" rx="112" fill="#2347D9"/>
+  <g transform="translate(106 106) scale(12.5)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+    <path d="M21 3v5h-5"/>
+  </g>
 </svg>
