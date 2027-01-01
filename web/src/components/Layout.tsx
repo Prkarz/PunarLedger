@@ -1,56 +1,68 @@
+import { useEffect } from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useAuth } from '../auth/AuthContext';
 import type { Role } from '../api/auth';
-import { NavLink, Outlet } from 'react-router-dom';
+import { db } from '../db/schema';
+import { startAutoSync } from '../sync/engine';
+import { useSyncStatus } from '../sync/status';
+import BrandMark from './BrandMark';
+import Icon, { type IconName } from './Icon';
+import SyncBadge from './SyncBadge';
+import ThemeToggle from './ThemeToggle';
 
-const links: { to: string; label: string; roles: Role[] }[] = [
-  { to: '/', label: 'Collect', roles: ['admin', 'supervisor', 'collector'] },
-  { to: '/stock', label: 'Stock', roles: ['admin', 'supervisor'] },
-  { to: '/sales', label: 'Sales', roles: ['admin', 'supervisor'] },
-  { to: '/payments', label: 'Payments', roles: ['admin', 'supervisor'] },
-  { to: '/recyclers', label: 'Recyclers', roles: ['admin', 'supervisor'] },
-  { to: '/dashboard', label: 'Dashboard', roles: ['admin', 'supervisor'] },
+const links: { to: string; label: string; icon: IconName; roles: Role[] }[] = [
+  { to: '/', label: 'Collect', icon: 'collect', roles: ['admin', 'supervisor', 'collector'] },
+  { to: '/dashboard', label: 'Dashboard', icon: 'dashboard', roles: ['admin', 'supervisor'] },
+  { to: '/stock', label: 'Stock', icon: 'stock', roles: ['admin', 'supervisor'] },
+  { to: '/sales', label: 'Sales', icon: 'sales', roles: ['admin', 'supervisor'] },
+  { to: '/payments', label: 'Payments', icon: 'payments', roles: ['admin', 'supervisor'] },
+  { to: '/recyclers', label: 'Recyclers', icon: 'recyclers', roles: ['admin', 'supervisor'] },
 ];
 
 export default function Layout() {
   const { session, logout } = useAuth();
+  const status = useSyncStatus();
+  const rejected = useLiveQuery(() => db.rejected_ops.count(), [], 0);
   const visible = links.filter((l) => session && l.roles.includes(session.user.role));
+
+  useEffect(() => startAutoSync(), []);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-      <header style={{ padding: '12px 16px', borderBottom: '1px solid #ddd',
-                 display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <strong>PunarLedger</strong>
-        <span>
-          {session?.user.name} ({session?.user.role}){' '}
-          <button onClick={logout}>Log out</button>
-        </span>
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <BrandMark />
+          <div className="brand-text">
+            <span>PunarLedger</span>
+            <small>{session?.user.name}</small>
+          </div>
+        </div>
+        <SyncBadge />
+        <ThemeToggle />
+        <button className="icon-btn" onClick={logout} aria-label="Log out" title="Log out">
+          <Icon name="logout" />
+        </button>
       </header>
 
-      <main style={{ flex: 1, padding: 16 }}>
+      <main className="main">
+        {status.state === 'auth' && (
+          <p className="notice bad">Your session has expired. Log out and log in again to keep syncing.</p>
+        )}
+        {status.state === 'error' && <p className="notice bad">Sync problem: {status.message}</p>}
+        {rejected > 0 && (
+          <p className="notice warn">
+            {rejected} {rejected === 1 ? 'entry was' : 'entries were'} rejected by the server.{' '}
+            <Link to="/sync">Review</Link>
+          </p>
+        )}
         <Outlet />
       </main>
 
-      <nav
-        style={{
-          display: 'flex',
-          justifyContent: 'space-around',
-          borderTop: '1px solid #ddd',
-          padding: '8px 0',
-          position: 'sticky',
-          bottom: 0,
-          background: 'Canvas',
-        }}
-      >
+      <nav className="tabbar">
         {visible.map((l) => (
-          <NavLink
-            key={l.to}
-            to={l.to}
-            end={l.to === '/'}
-            style={({ isActive }) => ({
-              padding: '8px 10px',
-              fontWeight: isActive ? 700 : 400,
-              textDecoration: 'none',
-            })}
-          >
+          <NavLink key={l.to} to={l.to} end={l.to === '/'} className="tab">
+            <Icon name={l.icon} />
             {l.label}
           </NavLink>
         ))}

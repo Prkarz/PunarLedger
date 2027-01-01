@@ -14,4 +14,8 @@ export async function seedIfEmpty() {
     { id: 'seed-rec-sharma', name: 'Sharma Recyclers', phone: '9000000001' },
     { id: 'seed-rec-greenloop', name: 'Green Loop Traders', phone: '9000000002' },
   ]);
+  await db.sources.bulkPut([
+    { id: 'seed-src-market', name: 'Main Market shops', type: 'shop', address: 'Main Market' },
+    { id: 'seed-src-ward', name: 'Ward households', type: 'household', address: 'Ward lanes' },
+  ]);
 }

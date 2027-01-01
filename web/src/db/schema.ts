@@ -52,6 +52,14 @@ export interface OutboxItem {
 }
 export interface Meta { key: string; value: unknown }
 
+export interface RejectedOp {
+  op_id: string;
+  type: string;
+  payload: unknown;
+  reason: string;
+  rejected_at: string;
+}
+
 class PunarDB extends Dexie {
   materials!: Table<Material, string>;
   sources!: Table<Source, string>;
@@ -64,6 +72,7 @@ class PunarDB extends Dexie {
   corrections!: Table<Correction, string>;
   outbox!: Table<OutboxItem, number>;
   meta!: Table<Meta, string>;
+  rejected_ops!: Table<RejectedOp, string>;
 
   constructor() {
     super('punarledger');
@@ -79,6 +88,9 @@ class PunarDB extends Dexie {
       corrections: 'id, target_id',
       outbox: '++seq, op_id',
       meta: 'key',
+    });
+    this.version(2).stores({
+      rejected_ops: 'op_id, rejected_at',
     });
   }
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useAuth } from '../auth/AuthContext';
+import VoidDialog from '../components/VoidDialog';
 import { db } from '../db/schema';
 import { createSale, voidEntry } from '../db/repo';
 import { useVoidedIds } from '../db/voided';
@@ -36,10 +37,11 @@ export default function Sales() {
     });
   }, []);
 
-  const recent = useLiveQuery(async () => {
-    const sales = await db.sales.orderBy('sold_at').reverse().limit(10).toArray();
-    return Promise.all(
-      sales.map(async (s) => {
+  const [limit, setLimit] = useState(10);
+  const recentData = useLiveQuery(async () => {
+    const found = await db.sales.orderBy('sold_at').reverse().limit(limit + 1).toArray();
+    const rows = await Promise.all(
+      found.slice(0, limit).map(async (s) => {
         const items = await db.sale_items.where('sale_id').equals(s.id).toArray();
         const total = items.reduce(
           (sum, i) => sum + lineAmountPaise(i.weight_grams, i.rate_paise_per_kg),
@@ -48,7 +50,9 @@ export default function Sales() {
         return { ...s, items, total };
       })
     );
-  }, []);
+    return { rows, hasMore: found.length > limit };
+  }, [limit]);
+  const recent = recentData?.rows;
 
   const [recyclerId, setRecyclerId] = useState('');
   const [materialId, setMaterialId] = useState('');
@@ -56,6 +60,7 @@ export default function Sales() {
   const [rateRupees, setRateRupees] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState('');
+  const [voidId, setVoidId] = useState<string | null>(null);
 
   const materialName = (id: string) => materials?.find((m) => m.id === id)?.name ?? '?';
   const recyclerName = (id: string) => recyclers?.find((r) => r.id === id)?.name ?? '?';
@@ -104,22 +109,16 @@ export default function Sales() {
     }
   }
 
-  async function voidIt(id: string) {
-    if (!session) return;
-    const reason = window.prompt('Reason for voiding this sale?');
-    if (!reason) return;
-    try {
-      await voidEntry({
-        enterprise_id: session.user.enterprise_id,
-        created_by: session.user.id,
-        target_table: 'sales',
-        target_id: id,
-        reason,
-      });
-      setError('');
-    } catch (e) {
-      setError((e as Error).message);
-    }
+  async function confirmVoid(reason: string) {
+    if (!session || !voidId) return;
+    await voidEntry({
+      enterprise_id: session.user.enterprise_id,
+      created_by: session.user.id,
+      target_table: 'sales',
+      target_id: voidId,
+      reason,
+    });
+    setVoidId(null);
   }
 
   const total = rows.reduce(
@@ -201,6 +200,7 @@ export default function Sales() {
       )}
 
       <h3 style={{ marginTop: 24 }}>Recent sales</h3>
+      {recent?.length === 0 && <p style={{ opacity: 0.7 }}>No sales yet.</p>}
       <ul>
         {recent?.map((s) => {
           const isVoided = voided?.has(s.id);
@@ -211,7 +211,7 @@ export default function Sales() {
               </strong>
               {isVoided && ' (voided)'}
               {!isVoided && (
-                <>{' '}<button onClick={() => voidIt(s.id)}>Void</button></>
+                <>{' '}<button onClick={() => setVoidId(s.id)}>Void</button></>
               )}
               <ul>
                 {s.items.map((i) => (
@@ -224,6 +224,19 @@ export default function Sales() {
           );
         })}
       </ul>
+      {recentData?.hasMore && (
+        <button onClick={() => setLimit(limit + 10)} style={{ padding: '10px 16px' }}>
+          Show more
+        </button>
+      )}
+
+      {voidId && (
+        <VoidDialog
+          title="Void this sale?"
+          onConfirm={confirmVoid}
+          onCancel={() => setVoidId(null)}
+        />
+      )}
     </div>
   );
 }
